@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Million Checkboxes ☑️</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+      }
+
+      body {
+        background-color: #0f0f0f;
+        color: #e5e5e5;
+        padding: 16px;
+      }
+
+      h1 {
+        text-align: center;
+        margin-bottom: 12px;
+        font-size: 20px;
+        font-weight: 600;
+      }
+
+      /* Divider line */
+      #container {
+        border-top: 2px solid #2a2a2a;
+        padding-top: 12px;
+        line-height: 2;
+      }
+
+      input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        margin: 4px;
+        cursor: pointer;
+        accent-color: #4caf50;
+        vertical-align: middle;
+      }
+
+      input[type="checkbox"]:hover {
+        transform: scale(1.1);
+      }
+      footer {
+        border-top: 2px solid #2a2a2a;
+        margin-top: 16px;
+        padding-top: 10px;
+        text-align: center;
+        font-size: 14px;
+        color: #888;
+      }
+      #error-box {
+        display: none;
+        margin-bottom: 10px;
+        padding: 10px;
+        border: 1px solid #ff4d4f;
+        background-color: #2a0f10;
+        color: #ff7875;
+        border-radius: 6px;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>100k Checkboxes</h1>
+    <div id="error-box"></div>
+    <div id="container"></div>
+    <footer>Made By Aditya Tomar ✅</footer>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+      const container = document.getElementById("container");
+
+      const errorBox = document.getElementById("error-box");
+
+      socket.on("server:error", (data) => {
+        const error = data?.error || "Unknown error";
+
+        errorBox.style.display = "block";
+        errorBox.textContent = error;
+
+        // auto-hide after 3s (optional)
+        setTimeout(() => {
+          errorBox.style.display = "none";
+          errorBox.textContent = "";
+        }, 3000);
+      });
+      socket.on("server:checkboxChange", (data) => {
+        const { index, checked } = data;
+        const input = document.getElementById(`checkbox-${index}`);
+        if (input) {
+          input.checked = checked;
+        }
+      });
+
+      async function fetchFromServer() {
+        while(container.firstChild){
+            container.removeChild(container.firstChild);
+        }
+
+
+
+            const response = await fetch("/checkboxes", { method: "GET" });
+        const data = await response.json();
+
+        if (data && data.checkboxes) {
+          data.checkboxes.forEach((serverVal, index) => {
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.id = `checkbox-${index}`;
+            input.checked = serverVal;
+
+            input.addEventListener("change", (event) => {
+              const checked = event.target.checked;
+              console.log("checkbox changed", { index, checked });
+              socket.emit("client:checkboxChange", { index, checked });
+            });
+            container.appendChild(input);
+          });
+        }
+      }
+
+      window.addEventListener("load", async () => {
+        fetchFromServer();
+      });
+    </script>
+  </body>
+</html>
